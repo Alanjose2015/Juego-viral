@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Juego de Emojis - Evita los Malos</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: #121220;
+            overflow: hidden;
+        }
+
+        /* BARRA SUPERIOR CON TEXTO CORRIENDO */
+        .barra-superior {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            background: #004466;
+            padding: 12px 0;
+            overflow: hidden;
+            z-index: 10;
+        }
+
+        .texto-corredor {
+            display: inline-block;
+            color: #00ffdd;
+            font-size: 20px;
+            font-weight: bold;
+            white-space: nowrap;
+            animation: moverTexto 22s linear infinite;
+            padding-left: 100%;
+        }
+
+        @keyframes moverTexto {
+            from { transform: translateX(0); }
+            to { transform: translateX(-150%); }
+        }
+
+        /* ZONA DE JUEGO */
+        .zona-juego {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            margin-top: 55px;
+        }
+
+        /* PUNTUACIÓN */
+        .puntuacion {
+            position: fixed;
+            top: 65px;
+            right: 25px;
+            color: white;
+            font-size: 24px;
+            font-weight: bold;
+            z-index: 5;
+        }
+
+        .mensaje {
+            position: fixed;
+            top: 110px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: #fff;
+            font-size: 26px;
+            text-align: center;
+            z-index: 20;
+        }
+
+        /* ESTILO DE LOS EMOJIS */
+        .emoji {
+            position: absolute;
+            font-size: 42px;
+            cursor: pointer;
+            transition: transform 0.08s;
+        }
+
+        .emoji.bueno:hover {
+            transform: scale(1.2);
+        }
+        .emoji.malo:hover {
+            transform: scale(1.2);
+        }
+
+        .game-over {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0,0,0,0.92);
+            padding: 40px;
+            border-radius: 15px;
+            text-align: center;
+            color: white;
+            display: none;
+            z-index: 30;
+        }
+
+        .game-over button {
+            padding: 12px 30px;
+            margin-top: 25px;
+            font-size: 19px;
+            background: #00ffcc;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- BARRA CON TEXTO CORRIENDO -->
+    <div class="barra-superior">
+        <div class="texto-corredor">🎮 JUEGO DE EMOJIS | CLICKEANDO LOS BUENOS 🎮</div>
+    </div>
+
+    <!-- PUNTOS -->
+    <div class="puntuacion">Puntos: <span id="puntos">0</span></div>
+    <div class="mensaje" id="mensaje"></div>
+
+    <!-- ZONA DEL JUEGO -->
+    <div class="zona-juego" id="zonaJuego"></div>
+
+    <!-- PANTALLA DE FIN -->
+    <div class="game-over" id="pantallaFin">
+        <h2>¡JUEGO TERMINADO!</h2>
+        <p>Puntuación final: <span id="puntosFinal"></span></p>
+        <button onclick="reiniciarJuego()">Jugar de nuevo</button>
+    </div>
+
+<script>
+// VARIABLES PRINCIPALES
+const zonaJuego = document.getElementById('zonaJuego');
+const mostrarPuntos = document.getElementById('puntos');
+const pantallaFin = document.getElementById('pantallaFin');
+const puntosFinal = document.getElementById('puntosFinal');
+const mensaje = document.getElementById('mensaje');
+
+let puntos = 0;
+let juegoActivo = true;
+
+// ✅ VELOCIDAD PERFECTA: LENTA PERO SE MUEVE BIEN
+let velocidadBase = 1.0;
+const aumentoVelocidad = 0.005; // Casi no sube, dura muchísimo
+
+// LISTA DE EMOJIS
+const emojisBuenos = ['✅', '⭐', '🍀', '👍', '🎁', '🚀', '💯', '🔥', '🌻', '🎈', '🍕', '🎸', '🍦', '🎓'];
+const emojisMalos = ['❌', '⛔', '💣', '☠️', '👎', '⚠️', '🛑', '❌', '🚫'];
+
+// ✅ APARECEN CADA 1.2 SEGUNDOS (NI MUY RAPIDO NI MUY LENTO)
+setInterval(() => {
+    if(!juegoActivo) return;
+
+    const crearEmoji = document.createElement('div');
+    const esBueno = Math.random() > 0.45;
+    const emoji = esBueno 
+        ? emojisBuenos[Math.floor(Math.random() * emojisBuenos.length)]
+        : emojisMalos[Math.floor(Math.random() * emojisMalos.length)];
+
+    crearEmoji.classList.add('emoji');
+    crearEmoji.textContent = emoji;
+    crearEmoji.classList.add(esBueno ? 'bueno' : 'malo');
+
+    const posX = Math.random() * (window.innerWidth - 70);
+    crearEmoji.style.left = posX + 'px';
+    crearEmoji.style.top = '0px';
+
+    let velocidad = velocidadBase + (puntos * aumentoVelocidad);
+    crearEmoji.velocidad = velocidad;
+
+    crearEmoji.addEventListener('click', () => {
+        if(!juegoActivo) return;
+
+        if(crearEmoji.classList.contains('bueno')){
+            puntos += 5;
+            mensaje.textContent = "+5 PUNTOS ✅";
+            setTimeout(()=> mensaje.textContent = "", 400);
+        } else {
+            juegoTerminado();
+        }
+
+        mostrarPuntos.textContent = puntos;
+        crearEmoji.remove();
+    });
+
+    zonaJuego.appendChild(crearEmoji);
+
+}, 1200);
+
+// MOVER EMOJIS DE FORMA SUAVE
+function moverEmojis() {
+    if(!juegoActivo) return;
+
+    const todosEmojis = document.querySelectorAll('.emoji');
+    todosEmojis.forEach(emoji => {
+        let posActual = parseInt(emoji.style.top);
+        posActual += emoji.velocidad;
+        emoji.style.top = posActual + 'px';
+
+        if(posActual > window.innerHeight - 60){
+            if(!emoji.classList.contains('malo')){
+                puntos += 2;
+                mostrarPuntos.textContent = puntos;
+            }
+            emoji.remove();
+        }
+    });
+
+    requestAnimationFrame(moverEmojis);
+}
+moverEmojis();
+
+// FUNCIONES DEL JUEGO
+function juegoTerminado(){
+    juegoActivo = false;
+    puntosFinal.textContent = puntos;
+    pantallaFin.style.display = 'block';
+}
+
+function reiniciarJuego(){
+    puntos = 0;
+    juegoActivo = true;
+    mostrarPuntos.textContent = '0';
+    pantallaFin.style.display = 'none';
+    zonaJuego.innerHTML = '';
+    mensaje.textContent = '';
+}
+<!-- 🎵 MÚSICA DE FONDO -->
+<audio id="musicaFondo" loop>
+    <!-- Si es local: poné solo el nombre del archivo.mp3 -->
+    <!-- Si es de internet: poné el enlace completo -->
+    <source src="tu_cancion.mp3" type="audio/mpeg">
+
+
+<!-- BOTÓN PARA PRENDER / APAGAR -->
+<div style="position:fixed; top:65px; left:25px; z-index:15;">
+    <button onclick="toggleMusica()" style="padding:8px 15px; background:#00ffcc; border:none; border-radius:5px; font-weight:bold; cursor:pointer;">🔊 Música</button>
+</div>
+
+<!-- FUNCIONAMIENTO DE LA MÚSICA -->
+<script>
+const audio = document.getElementById('musicaFondo');
+let musicaActiva = false;
+
+function toggleMusica(){
+    if(musicaActiva){
+        audio.pause();
+    } else {
+        audio.play();
+    }
+    musicaActiva = !musicaActiva;
+}
+</script>
+
+
+</script>
+</body>
+  </html>
+  
